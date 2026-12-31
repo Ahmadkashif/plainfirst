@@ -1,0 +1,35 @@
+"use client";
+import { useState } from "react";
+import { Do } from "./account-forms";
+import { Area, Check, Select } from "./fields";
+import { Field, Form } from "./form";
+import { send } from "./send";
+type L = { id: string; name: string; hours: ([number, number] | null)[]; washes: boolean[]; wash_minutes: number; full_clean: number; quick_clean: number; setup_change: number; overnight: boolean; closed: string[]; full_steps: string[]; tests: { surface: string; method: string; limit: string }[] };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ORDER = [1, 2, 3, 4, 5, 6, 0];
+const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`, mins = (s: string) => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+export function LineForm({ l, steps }: { l?: L; steps: string[] }) {
+  const [open, setOpen] = useState(l ? l.hours.map(Boolean) : [false, true, true, true, true, true, false]), [tests, setTests] = useState(l?.tests ?? []), [k, setK] = useState(0);
+  const edit = (i: number, key: "surface" | "method" | "limit", v: string) => setTests(t => t.map((x, j) => (j === i ? { ...x, [key]: v } : x)));
+  return (
+    <Form className="line-form" button={l ? "Save changes" : "Add the line"} done={() => window.location.assign("/app/lines")} action={async (v, f) => {
+      const d = new FormData(f), hours = DAYS.map((_, i) => { if (!open[i]) return null; const a = mins(v[`a${i}`]); let b = mins(v[`b${i}`]); if (b <= a) b += 1440; return [a, b]; });
+      const g = { name: v.name, hours, washes: DAYS.map((_, i) => open[i] && d.has(`w${i}`)), wash_minutes: v.wash_minutes, full_clean: v.full_clean, quick_clean: v.quick_clean, setup_change: v.setup_change, overnight: d.has("overnight"), closed: v.closed.split(/[\s,]+/).filter(Boolean), full_steps: v.full_steps.split("\n").map(s => s.trim()).filter(Boolean), tests };
+      await send(l ? `/api/lines/${l.id}` : "/api/lines", g, l ? "PATCH" : "POST");
+    }}>
+      <Field label="Line name" name="name" maxLength={100} defaultValue={l?.name} />
+      <fieldset className="week"><legend>When it runs</legend><p className="hint">A closing time before the opening time means the next morning.</p>{ORDER.map(i => <div key={i}><label className="check"><input type="checkbox" checked={open[i]} onChange={() => setOpen(o => o.map((x, j) => (j === i ? !x : x)))} /> <span>{DAYS[i]}</span></label>{open[i] ? <><input type="time" name={`a${i}`} required aria-label={`${DAYS[i]} opens`} defaultValue={clock(l?.hours[i]?.[0] ?? 360)} /> <span>to</span> <input type="time" name={`b${i}`} required aria-label={`${DAYS[i]} closes`} defaultValue={clock(l?.hours[i]?.[1] ?? 1320)} /><label className="check"><input type="checkbox" name={`w${i}`} defaultChecked={l?.washes[i]} /> <span>Sanitation after closing</span></label></> : <span className="hint">Closed</span>}</div>)}</fieldset>
+      <fieldset><legend>Minutes the line stands still</legend><div className="inline"><Field label="Full clean, allergens off" name="full_clean" inputMode="numeric" defaultValue={l?.full_clean ?? 120} /><Field label="Quick clean" name="quick_clean" inputMode="numeric" defaultValue={l?.quick_clean ?? 20} /><Field label="Set-up change" name="setup_change" inputMode="numeric" defaultValue={l?.setup_change ?? 15} /><Field label="Sanitation after closing" name="wash_minutes" inputMode="numeric" defaultValue={l?.wash_minutes ?? 240} /></div></fieldset>
+      <Check name="overnight" on={l?.overnight ?? true}>A run may stop at closing time and go on the next day</Check>
+      <Field label="Closed dates" name="closed" required={false} placeholder="2027-05-31, 2027-07-05" defaultValue={l?.closed.join(", ")} hint="Holidays and planned stops, as year-month-day." />
+      <Area label="Steps of a full clean, one on each line" name="full_steps" rows={7} value={(l?.full_steps ?? steps).join("\n")} required hint="The crew ticks these for every full clean and sanitation." />
+      <fieldset className="tests"><legend>Tests after a full clean</legend><p className="hint">For example a protein swab or ATP test on the surface that is hardest to clean. The line stays held until each one is good.</p>{tests.map((t, i) => <div className="inline" key={`${k}-${i}`}><Field label="Surface" name={`ts${i}`} maxLength={100} defaultValue={t.surface} onChange={e => edit(i, "surface", e.target.value)} /><Field label="Test" name={`tm${i}`} maxLength={100} defaultValue={t.method} onChange={e => edit(i, "method", e.target.value)} /><Field label="Limit" name={`tl${i}`} required={false} maxLength={60} defaultValue={t.limit} onChange={e => edit(i, "limit", e.target.value)} /><button type="button" className="plain" aria-label={`Remove test ${i + 1}`} onClick={() => { setTests(x => x.filter((_, j) => j !== i)); setK(k + 1); }}>Remove</button></div>)}<button type="button" className="plain" onClick={() => setTests(t => [...t, { surface: "", method: "", limit: "" }])}>Add a test</button></fieldset>
+    </Form>
+  );
+}
+export function NowForm({ id, products, now, product }: { id: string; products: [string, string][]; now: string; product: string }) {
+  const [is, setIs] = useState(now); return <Form className="row-form" button="Save" done={() => window.location.reload()} action={async v => { if (is === "product" && !v.product_id) throw new Error("Choose the product."); await send(`/api/lines/${id}`, { now: is, ...(is === "product" ? { product_id: v.product_id } : {}) }, "PATCH"); }}><Select label="On the line now" name="now" value={now} onChange={setIs} options={[["clean", "Nothing, it had a full clean"], ["product", "A product ran last"], ["unknown", "Nobody is sure"]]} />{is === "product" && <Select label="Which product?" name="product_id" value={product} options={[["", "Choose a product"], ...products]} />}</Form>;
+}
+export const UseTime = ({ id, minutes }: { id: string; minutes: number }) => <Do path={`/api/lines/${id}`} method="PATCH" body={{ full_clean: minutes }}>{`Use ${minutes} minutes`}</Do>;
+export function PlantForm({ zones, plant, people, owner }: { zones: [string, string][]; plant: { timezone: string; address: string; reviewers: string[] }; people: [string, string][]; owner: boolean }) {
+  if (!owner) return null; return <Form button="Save" action={async (v, f) => { await send("/api/plant", { timezone: v.timezone, address: v.address, reviewers: new FormData(f).getAll("reviewer") }, "PATCH"); return "Saved."; }}><Select label="Time zone" name="timezone" options={zones} value={plant.timezone} /><Field label="Plant address" name="address" required={false} maxLength={300} defaultValue={plant.address} hint="Printed on the cleaning log. FDA asks for the name and place of the plant on records." /><fieldset><legend>Who signs cleaning records?</legend><p className="hint">FDA wants them reviewed by, or under, a preventive controls qualified individual. If nobody is chosen, only owners can sign.</p>{people.map(([id, n]) => <Check key={id} name="reviewer" value={id} on={plant.reviewers.includes(id)}>{n}</Check>)}</fieldset></Form>;
+}
