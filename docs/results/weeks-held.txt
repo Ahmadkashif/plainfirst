@@ -1,0 +1,15 @@
+120 weeks (seeds 1001 to 1120), 2937 orders, 0 faults found by the checker, slowest plan 4.4 s
+way              full cleans a week   cleaning hours a week   late orders
+by due date                    14.6                    41.3           595
+ladder, 1 day                  13.1                    37.3           486
+ladder, 2 days                 11.2                    32.0           558
+ladder, 5 days                 10.6                    30.3           569
+careful, 1 day                  9.7                    28.0           291
+careful, 2 days                 7.4                    21.9           315
+careful, 5 days                 4.5                    13.6           549
+best by hand                    7.5                    22.1           188
+planner                         4.2                    12.5            17
+sauces: cleaning minutes in all by due date 38620; ladder, 1 day 36250; ladder, 2 days 31245; ladder, 5 days 30140; careful, 1 day 30445; careful, 2 days 25075; careful, 5 days 18160; best by hand 26170; planner 20500
+bakery: cleaning minutes in all by due date 76995; ladder, 1 day 67805; ladder, 2 days 55575; ladder, 5 days 52890; careful, 1 day 52735; careful, 2 days 40655; careful, 5 days 25365; best by hand 42435; planner 28990
+snacks: cleaning minutes in all by due date 181480; ladder, 1 day 164315; ladder, 2 days 143350; ladder, 5 days 134825; careful, 1 day 118670; careful, 2 days 91955; careful, 5 days 54340; best by hand 90365; planner 40755
+No way by hand cleaned less with as few late orders in 120 of 120 weeks

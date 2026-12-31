@@ -1,0 +1,24 @@
+{
+  "place": "United States",
+  "checked": "2026-12-31",
+  "sources": {
+    "list": { "title": "FDA: Food Allergies, the nine major food allergens", "url": "https://www.fda.gov/allergens" },
+    "names": { "title": "FDA Guidance for Industry: Questions and Answers Regarding Food Allergen Labeling, Edition 5, January 2025 (final)", "url": "https://www.fda.gov/media/117410/download" },
+    "order": { "title": "FDA Draft Guidance: Hazard Analysis and Risk-Based Preventive Controls for Human Food, Chapter 11: Food Allergen Program (draft)", "url": "https://www.fda.gov/media/172318/download" },
+    "law": { "title": "21 CFR 117.135(c)(2), food allergen controls", "url": "https://www.law.cornell.edu/cfr/text/21/117.135" },
+    "records": { "title": "21 CFR 117.305, general requirements for records", "url": "https://www.law.cornell.edu/cfr/text/21/117.305" }
+  },
+  "allergens": [
+    { "id": "milk", "name": "Milk" },
+    { "id": "egg", "name": "Egg" },
+    { "id": "peanut", "name": "Peanut" },
+    { "id": "wheat", "name": "Wheat" },
+    { "id": "soy", "name": "Soy" },
+    { "id": "sesame", "name": "Sesame" }
+  ],
+  "groups": [
+    { "id": "nut", "name": "Tree nuts", "ask": "Which nut?", "kinds": ["Almond", "Black walnut", "Brazil nut", "California walnut", "Cashew", "Hazelnut", "Heartnut", "Macadamia nut", "Pecan", "Pine nut", "Pistachio", "Walnut"] },
+    { "id": "fish", "name": "Fish", "ask": "Which fish?", "kinds": ["Anchovy", "Bass", "Cod", "Flounder", "Grouper", "Haddock", "Halibut", "Mackerel", "Pollock", "Salmon", "Sardine", "Tilapia", "Trout", "Tuna"] },
+    { "id": "shellfish", "name": "Crustacean shellfish", "ask": "Which shellfish?", "kinds": ["Crab", "Crayfish", "Krill", "Lobster", "Shrimp"] }
+  ]
+}
