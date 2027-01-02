@@ -1,6 +1,6 @@
 # Status
 
-Version 0.1, 2026-12-31. Each acceptance criterion in `docs/PRODUCT.md`, with its proof.
+Version 0.1, 2027-01-02. Each acceptance criterion in `docs/PRODUCT.md`, with its proof.
 
 | # | What must be true | Proof |
 |---|---|---|
@@ -9,7 +9,7 @@ Version 0.1, 2026-12-31. Each acceptance criterion in `docs/PRODUCT.md`, with it
 | 3 | Fewer stops than running by hand | `docs/results/weeks-held.txt`: 4.2 full cleans a week against 14.6 by due date and 7.5 for the best way by hand, with 17 late orders against 595 and 188. Made-up weeks. `docs/results/wtsds-held.txt`: 1.8% above the proven best on a public set |
 | 4 | The best answer on small weeks | `tests/unit/plan.test.ts`, "with up to six orders it finds the true best" |
 | 5 | Shifts, nights, closed days, sanitation, several lines | `tests/unit/plan.test.ts`, "clock times"; `tests/api/choices.test.ts`, every day and every time zone on the list |
-| 6 | The reader suggests and a person decides | `docs/results/read-held.txt`: 20 of 4,933 missed; `tests/api/floor.test.ts`, "what stops a plan is said in plain words" |
+| 6 | The reader suggests and a person decides | `docs/results/read-held.txt`: 20 of 4,933 missed; `tests/api/floor.test.ts`, "what stops a plan is said in plain words"; `tests/unit/read.test.ts`, claims like "no added" and "may contain", and unknown words; `tests/api/settle.test.ts`, nothing unsettled can be confirmed or planned; the browser journey settles two words |
 | 7 | The gate holds, and failed tries stay | `tests/api/floor.test.ts`, "a failed swab holds the line" and "skipping a run can't let an allergen through"; the browser journey |
 | 8 | A record with plant, time, values, person and lot, signed by a named person | `tests/api/paper.test.ts` reads the words in the PDF; the browser journey reads a failed and a passed swab in it |
 | 9 | Plan again from what is on the line | `tests/api/floor.test.ts`, "plan again from now" |
@@ -18,11 +18,11 @@ Version 0.1, 2026-12-31. Each acceptance criterion in `docs/PRODUCT.md`, with it
 | 12 | One plant never sees another's data | `tests/api/isolation.test.ts`, every address with an id |
 
 ## Test results
-Run on 2026-12-31 from a clean copy with a fresh install.
+Run on 2027-01-02. The Lighthouse figures are from 2026-12-31.
 
 | Test | Result |
 |---|---|
-| Engine and API, `npm test` | 99 passed in 15 files |
+| Engine and API, `npm test` | 144 passed in 17 files |
 | Browser, `npm run test:e2e` | 12 passed: 6 on a laptop, 6 on a 360 px phone |
 | Accessibility, axe WCAG 2.1 AA | nothing found, on every page and with every form open |
 | `npm audit` | 0 known problems |
@@ -36,7 +36,9 @@ Run on 2026-12-31 from a clean copy with a fresh install.
 
 - No plant has used it yet, and no food safety specialist has reviewed it.
 - The planning figures come from made-up weeks. We found no plant that publishes its order book.
-- The reader missed an allergen on 18 of 2,196 labels. It works on US words in English.
+- The reader missed an allergen on 18 of 2,196 labels. On 3 of the 20 misses nothing was left for a person to settle. It works on US words in English.
+- It asks a lot on real labels: 89% had something to settle, 2 things each on average. A factory's own short lists ask less.
+- One answer names one allergen. If a word has several, the person ticks the others in the product's form.
 - On the public set it found the best answer in 10 of 60 cases, with an average gap of 10% per case.
 - US rules only. One cleaning crew shared between lines is not planned for.
 - Holidays are not known: the "sign by" date counts Monday to Friday.

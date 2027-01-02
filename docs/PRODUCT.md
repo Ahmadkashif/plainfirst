@@ -25,7 +25,7 @@ Sign up. Add the lines: hours, sanitation nights, how long a full clean and a qu
 3. **Fewer stops.** On made-up plant weeks the plan needs less cleaning time than running by due date, than the whiteboard rule and than a careful person's order, with no more late orders. On a public scheduling benchmark it is compared with proven best answers. Figures are in the README.
 4. **The best answer on small weeks.** With up to six orders it matches a search of every possible order.
 5. **The clock is right.** Shifts, night shifts, closed days, weekly sanitation, runs that stop overnight or may not, earliest start dates, several lines.
-6. **The reader never decides.** It suggests allergens from ingredient text and asks where a word is unclear. Measured on real US labels. A product can't be planned until a named person has confirmed it.
+6. **The reader never decides.** It suggests allergens from ingredient text and asks where a word is unclear. Measured on real US labels. A word it doesn't know stays open until a person settles it. A product can't be planned until a named person has confirmed it.
 7. **The gate holds.** A run can't start on a line whose clean hasn't passed. A failed swab means clean again, and both tries stay on record.
 8. **A record that fits 21 CFR 117.305.** Plant, date and time, actual values, the person, the product and lot; made at the time; tries can't be edited; review within seven working days is tracked.
 9. **Plan again from now** keeps finished and running work and starts from what is on the line.

@@ -4,6 +4,7 @@ import { db } from "../server/db.ts";
 import type { Scoped } from "../server/scoped.ts";
 import { atMoment, local, utc } from "./clock.ts";
 import { finishRun, recordTry, review, startClean, startRun } from "./floor.ts";
+import { questions } from "./open.ts";
 import { issue, makePlan } from "./planner.ts";
 import { plantOf, type Actor, type TaskRow } from "./store.ts";
 
@@ -43,7 +44,7 @@ export async function seedSample({ id, data }: { id: string; data: Scoped }) {
     data.update("plant", plantOf(data).id, { timezone: ZONE, address: "100 Example Road, Springfield" });
     const hours = Array(7).fill([360, 1320]), wash = new Date(`${day(-2)}T00:00:00Z`).getUTCDay(), base = Date.now();
     [["Line 1, pouches", 150, 20], ["Line 2, bags", 180, 25]].forEach(([name, full, quick], i) => { lines.push(data.insert<{ id: string }>("line", { name, hours, washes: hours.map((_, d) => d === wash), wash_minutes: 240, full_clean: full, quick_clean: quick, setup_change: 15, overnight: 1, full_steps: STEPS, tests: TESTS, now_state: "clean", now_since: moment(-6, "22:30"), created_at: new Date(base + i * 5).toISOString() }).id); planner.record("line.added", name as string); });
-    for (const [name, code, allergens, ingredients, setup, a, b] of PRODUCTS) { products[code] = data.insert<{ id: string }>("product", { name, code, allergens, ingredients, setup, speeds: { ...(a ? { [lines[0]]: a } : {}), ...(b ? { [lines[1]]: b } : {}) }, confirmed_by: safety.userName, confirmed_at: moment(-6, "11:40") }).id; safety.record("product.confirmed", name, undefined, { allergens }); }
+    for (const [name, code, allergens, ingredients, setup, a, b] of PRODUCTS) { products[code] = data.insert<{ id: string }>("product", { name, code, allergens, ingredients, setup, speeds: { ...(a ? { [lines[0]]: a } : {}), ...(b ? { [lines[1]]: b } : {}) }, settled: Object.fromEntries(questions({ ingredients, allergens }).map(q => [q.id, { key: "", by: safety.userName, at: moment(-6, "11:38") }])), confirmed_by: safety.userName, confirmed_at: moment(-6, "11:40") }).id; safety.record("product.confirmed", name, undefined, { allergens }); }
   });
   dated(moment(-5, "13:30"), () => {
     ([["PO 4101", "PM-74", 5200, -4, "A"], ["PO 4102", "RC-10", 8400, -3, "B"], ["PO 4103", "TM-50", 4500, -4, "C"], ["PO 4104", "RC-14", 6500, -3, "A"], ["PO 4105", "CK-90", 3800, -3, "D"], ["PO 4106", "PB-60", 4000, -2, "B"], ["PO 4107", "CP-20", 9600, -2, "C"], ["PO 4108", "CP-26", 7000, -2, "D"], ["PO 4109", "SC-30", 3600, -1, "A"], ["PO 4110", "EC-80", 5500, -1, "B"], ["PO 4111", "TA-41", 3200, -1, "E"],

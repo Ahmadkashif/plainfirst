@@ -34,8 +34,8 @@ export function useReader(set: (keys: string[]) => void) {
   const read = async (text: string) => { setSay(""); if (!text.trim()) { setSay("Paste the ingredients first."); return; } try { const r = await send<Reading & Record<string, unknown>>("/api/read", { text }); setGot(r); set(r.sure.map(s => s.key)); } catch (e) { setSay((e as Error).message); } };
   const view = <div role="status" className="found">{say}{got && <>
     <p>{got.sure.length ? <>Found {got.sure.map((s, i) => <span key={s.key}>{i > 0 && ", "}<b>{nameOf(s.key)}</b> ({s.word})</span>)}.</> : "No allergen found by name."}</p>
-    {got.ask.length > 0 && <><p>Check these with the supplier&apos;s sheet, and tick them above if they apply:</p><ul>{got.ask.map(a => <li key={a.group + a.word}><b>{a.word}</b>: {a.question}</li>)}</ul></>}
-    {got.may && <p>The label also says &quot;{got.may}&quot;. That is about shared equipment, not the recipe, so we left it out.</p>}
+    {got.ask.length + got.unknown.length > 0 && <p>{got.ask.length + got.unknown.length} more to settle below, with the recipe or the supplier&apos;s sheet.</p>}
+    {got.may && <p>The text also says &quot;{got.may}&quot;. That is not about what is in the recipe, so we left it out.</p>}
     <p>This is a suggestion. Read the ingredients yourself before you confirm.</p></>}</div>;
   return { read, view };
 }
