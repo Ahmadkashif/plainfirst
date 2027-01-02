@@ -4,11 +4,12 @@ import { Worker } from "node:worker_threads";
 import { faults } from "../engine/check.ts";
 import { at, layOrder, stamp, type Input, type Item, type Line, type Plan } from "../engine/plan.ts";
 import type { Made } from "../engine/worker.ts";
+import { checked } from "./open.ts";
 import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import type { Scoped } from "../server/scoped.ts";
 import { local, nowIso } from "./clock.ts";
-import { all, allergensOf, latest, linesOf, plantOf, productsOf, tasksOn, type Actor, type LineRow, type OrderRow, type PairRow, type PlanRow, type ProductRow, type TaskRow } from "./store.ts";
+import { all, allergensOf, latest, linesOf, ordersByDue, plantOf, productsOf, tasksOn, type Actor, type LineRow, type OrderRow, type PairRow, type PlanRow, type ProductRow, type TaskRow } from "./store.ts";
 
 /** A line's state as the planner needs it. The product on it is given by what it held when it ran, not by today's recipe. */
 const LAST = "last:";
@@ -29,15 +30,15 @@ export function leftOf(ws: string, o: OrderRow): number { const going = (db().pr
 
 export function inputFor(ws: { id: string; data: Scoped }, start: string, until?: string): Snapshot {
   const { data } = ws, zone = plantOf(data).timezone, rows = linesOf(data), products = productsOf(data), byId = new Map(products.map(p => [p.id, p]));
-  const orders = data.list<OrderRow>("customer_order", { where: { status: "open" }, order: "due", ...all }).map(o => ({ ...o, left: leftOf(ws.id, o) })).filter(o => o.left > 0 && (!until || o.due.slice(0, 10) <= until));
+  const orders = ordersByDue(data, { status: "open" }).map(o => ({ ...o, left: leftOf(ws.id, o) })).filter(o => o.left > 0 && (!until || o.due.slice(0, 10) <= until));
   if (!rows.length) throw new Oops(400, "Add a line first.", "no_lines"); if (!orders.length) throw new Oops(400, "There are no open orders to plan. Add an order first.", "no_orders");
   if (orders.length > 300) throw new Oops(400, "That is more than 300 orders. Choose an earlier last due date and plan in two rounds.");
-  const used = new Set(orders.map(o => o.product_id)), open = products.filter(p => used.has(p.id)), wait = open.filter(p => !p.confirmed_at);
+  const used = new Set(orders.map(o => o.product_id)), open = products.filter(p => used.has(p.id)), wait = open.filter(p => !checked(p));
   if (wait.length) throw new Oops(400, `Someone has to check the allergens of ${wait.slice(0, 3).map(p => p.name).join(", ")}${wait.length > 3 ? ` and ${wait.length - 3} more` : ""} first. Open Products to do that.`, "unconfirmed");
   const missing = orders.find(o => !byId.has(o.product_id)); if (missing) throw new Oops(400, `Order ${missing.number || "without a number"} is for a product that was retired. Change or remove the order.`);
   const got = rows.map(l => lineFor(ws.id, l, start, zone)), kept = new Set(open.map(p => p.id));
   const speedless = open.find(p => !Object.entries(JSON.parse(p.speeds) as Record<string, number>).some(([id, v]) => v > 0 && rows.some(l => l.id === id))); if (speedless) throw new Oops(400, `Write how fast ${speedless.name} runs on at least one line. Open Products to do that.`);
-  const own = open.map(p => ({ id: p.id, name: p.name, allergens: allergensOf(p), setup: p.setup, cleanBefore: !!p.clean_before, speed: JSON.parse(p.speeds) as Record<string, number> }));
+  const own = open.map((p, i) => ({ id: p.id, sort: String(i).padStart(6, "0"), name: p.name, allergens: allergensOf(p), setup: p.setup, cleanBefore: !!p.clean_before, speed: JSON.parse(p.speeds) as Record<string, number> }));
   // a line may still hold a product that isn't in this plan, or hold it from before its recipe changed
   const pairs = data.list<PairRow>("pair_rule", all), ghosts = got.flatMap(g => (g.ghost ? [{ ...g.ghost, speed: {} }] : []));
   const last = new Map(rows.map(l => [l.id, l.now_product]));
@@ -92,7 +93,7 @@ const recipe = (allergens: string[]) => JSON.stringify([...allergens].sort());
 /** What changed since the plan was made. A plan built on old facts must not reach the floor. */
 export function stale(ws: { id: string; data: Scoped }, p: PlanRow): string | null {
   const was = JSON.parse(p.input) as Snapshot, now = new Map(productsOf(ws.data).map(x => [x.id, x]));
-  for (const x of was.products) { if (x.id.startsWith(LAST)) continue; const y = now.get(x.id); if (!y) return `${x.name} was retired.`; if (!y.confirmed_at || recipe(allergensOf(y)) !== recipe(x.allergens)) return `The allergens of ${x.name} changed.`; if (!!y.clean_before !== !!x.cleanBefore) return `The cleaning rule for ${x.name} changed.`; }
+  for (const x of was.products) { if (x.id.startsWith(LAST)) continue; const y = now.get(x.id); if (!y) return `${x.name} was retired.`; if (!checked(y) || recipe(allergensOf(y)) !== recipe(x.allergens)) return `The allergens of ${x.name} changed.`; if (!!y.clean_before !== !!x.cleanBefore) return `The cleaning rule for ${x.name} changed.`; }
   for (const o of was.orders) { const y = ws.data.find<OrderRow>("customer_order", o.id); if (!y || y.status !== "open") return `Order ${was.names[o.id]?.number || "without a number"} is no longer open.`; if (y.product_id !== o.product || leftOf(ws.id, y) !== o.qty) return `Order ${y.number || "without a number"} changed.`; }
   const rows = linesOf(ws.data); for (const l of was.lines) { const y = rows.find(r => r.id === l.id); if (!y) return `${l.name} was removed.`; if (lineFacts(y) !== was.facts[l.id]) return `What is on ${y.name}, or its times, changed.`; } if (rows.length > was.lines.length) return "A line was added.";
   if (pairFacts(ws.data.list<PairRow>("pair_rule", all), new Set(was.orders.map(o => o.product))) !== was.facts.pairs) return "The plant's own cleaning rules changed.";

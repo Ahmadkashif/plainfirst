@@ -39,13 +39,19 @@ test("a plant's first week: line, products, orders, plan, floor, a failed clean,
   await page.goto("/app/products");
   const paste = page.locator("details").filter({ has: page.getByText("Paste a list", { exact: true }) });
   if (!(await paste.locator("textarea").isVisible())) await paste.locator("summary").click();
-  await paste.locator("textarea").fill("Product\tIngredients\tUnits per hour\nPeanut bar\tPeanuts, sugar\t2400\nButter cookie\tWheat flour, butter, sugar\t2400\nRice cake\tRice, salt\t2400");
+  await paste.locator("textarea").fill("Product\tIngredients\tUnits per hour\nPeanut bar\tPeanuts, sugar\t2400\nButter cookie\tWheat flour, butter, sugar\t2400\nRice cake\tRice, salt\t2400\nSpice stick\tRice, zorblat, free from milk, eggs\t2400");
   await page.getByRole("button", { name: "Look at the list" }).click();
-  await page.getByRole("button", { name: "Add 3 rows" }).click();
-  await expect(page.getByRole("heading", { name: "3 products wait for a person" })).toBeVisible();
+  await page.getByRole("button", { name: "Add 4 rows" }).click();
+  await expect(page.getByRole("heading", { name: "4 products wait for a person" })).toBeVisible();
   for (const [n, a] of [["Peanut bar", "peanut"], ["Butter cookie", "wheat"], ["Rice cake", "no allergens"]]) { const box = page.getByRole("checkbox", { name: new RegExp(`^${n} contains .*${a}`) }); await box.check(); }
   await page.getByRole("button", { name: "Confirm 3 as shown" }).click();
-  await expect(page.getByRole("heading", { name: /wait for a person/ })).toHaveCount(0);
+  // what the reader doesn't know, or can't place, is settled by a person before the product can be ticked
+  await expect(page.getByRole("heading", { name: "1 product waits for a person" })).toBeVisible(); await expect(page.getByText("Spice stick has 2 things to settle.")).toBeVisible(); await expect(page.getByRole("checkbox", { name: /Spice stick/ })).toHaveCount(0); await checkPage(page);
+  await page.getByLabel(/^zorblat/).selectOption({ label: "No allergen in it" }); await page.getByRole("button", { name: "Save this answer for Spice stick" }).click(); await expect(page.getByText("Spice stick has 1 thing to settle.")).toBeVisible();
+  await page.getByRole("link", { name: "Change Spice stick" }).click(); await expect(page.getByText("1 answer on record")).toBeVisible(); await page.getByRole("checkbox", { name: /I have checked these allergens/ }).check(); await page.getByRole("button", { name: "Save changes" }).click(); await expect(page.getByText(/Settle "eggs" first/)).toBeVisible();
+  await page.getByLabel(/^eggs/).selectOption({ label: "Yes, egg" }); await expect(page.getByText("Everything is settled")).toBeVisible(); await expect(page.getByRole("checkbox", { name: "Egg", exact: true })).toBeChecked(); await checkPage(page);
+  await page.getByRole("button", { name: "Save changes" }).click(); await page.waitForURL("**/app/products");
+  await expect(page.getByRole("heading", { name: /waits? for a person/ })).toHaveCount(0);
 
   // orders
   await page.goto("/app/orders");

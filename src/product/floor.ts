@@ -4,6 +4,7 @@ import { leaving, listNames } from "../engine/allergens.ts";
 import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import { nowIso as now } from "./clock.ts";
+import { checked } from "./open.ts";
 import { tasksOn, type Actor, type LineRow, type OrderRow, type ProductRow, type Swab, type TaskRow, type TryRow } from "./store.ts";
 
 type State = Pick<LineRow, "now_state" | "now_product" | "now_allergens" | "now_since">;
@@ -27,7 +28,7 @@ export function startRun(ws: Actor, id: string) {
     first(ws, t);
     const p = t.product_id ? ws.data.find<ProductRow>("product", t.product_id) : undefined; if (!p) throw new Oops(409, "This product no longer exists. Plan again.");
     const has = JSON.parse(p.allergens) as string[], held = JSON.parse(line.now_allergens) as string[];
-    if (!p.confirmed_at) throw new Oops(409, `Someone has to check the allergens of ${p.name} first.`, "gate");
+    if (!checked(p)) throw new Oops(409, `Someone has to check the allergens of ${p.name} first.`, "gate");
     if ([...has].sort().join() !== [...(JSON.parse(t.allergens) as string[])].sort().join()) throw new Oops(409, `The allergens of ${p.name} changed after this plan was made. Plan again from now.`, "gate");
     if (line.now_state === "unknown") throw new Oops(409, `Nobody has recorded what is on ${line.name}. Do a full clean, or plan again from now.`, "gate");
     const left = line.now_state === "product" ? leaving(held, has) : []; if (left.length) throw new Oops(409, `${listNames(left)} may still be on ${line.name}, and ${p.name} doesn't have it. Plan again from now to get a full clean in between.`, "gate");

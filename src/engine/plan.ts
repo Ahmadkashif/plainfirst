@@ -8,6 +8,8 @@ import { leaving } from "./allergens.ts";
 import { search, walk, type Order, type Problem } from "./search.ts";
 
 export interface Product {
+  /** Decides between products that are equal for the whiteboard rule. Else the id does. */
+  sort?: string;
   id: string; name: string; allergens: string[];
   /** Tooling or packaging set-up. Two products with the same one need no change. */
   setup?: string;
@@ -155,7 +157,7 @@ export function byDueDate(input: Input): Plan { const r = prepare(input); return
 const dueOf = (r: Ready, j: number) => { const d = r.input.orders[j].due; return d.length > 10 ? at(d) : at(d) + DAY; };
 const dueOrder = (r: Ready) => deal(r, r.ids.map((_, j) => j).sort((a, b) => dueOf(r, a) - dueOf(r, b) || a - b), fixedOf(r));
 /** The whiteboard rule: orders due on the same day go together, and within a day from the fewest allergens to the most, same product side by side. */
-const ladder = (r: Ready, days: number) => { const p = r.input.orders.map(o => r.product.get(o.product)!), d0 = Math.floor(at(r.input.start) / DAY), block = r.ids.map((_, j) => Math.floor((Math.ceil(dueOf(r, j) / DAY) - d0) / days)), key = p.map(x => `${String(x.allergens.length).padStart(2, "0")} ${[...x.allergens].sort().join()} ${x.id}`); return deal(r, r.ids.map((_, j) => j).sort((a, b) => block[a] - block[b] || (key[a] < key[b] ? -1 : key[a] > key[b] ? 1 : a - b)), fixedOf(r)); };
+const ladder = (r: Ready, days: number) => { const p = r.input.orders.map(o => r.product.get(o.product)!), d0 = Math.floor(at(r.input.start) / DAY), block = r.ids.map((_, j) => Math.floor((Math.ceil(dueOf(r, j) / DAY) - d0) / days)), key = p.map(x => `${String(x.allergens.length).padStart(2, "0")} ${[...x.allergens].sort().join()} ${x.sort ?? x.id}`); return deal(r, r.ids.map((_, j) => j).sort((a, b) => block[a] - block[b] || (key[a] < key[b] ? -1 : key[a] > key[b] ? 1 : a - b)), fixedOf(r)); };
 export function byLadder(input: Input, days = 1): Plan { const r = prepare(input); return lay(r, ladder(r, days)); }
 
 export interface Effort { moves?: number; ms?: number; seed?: number; from?: { lines: string[][]; wait: string[] } }

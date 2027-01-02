@@ -5,6 +5,7 @@ import { PlanForm, StepNow, Undo } from "@/client/floor";
 import { Fresh } from "@/client/nav";
 import { at } from "@/engine/plan";
 import { listNames } from "@/engine/allergens";
+import { checked } from "@/product/open";
 import { taskBlocks } from "@/product/blocks";
 import { day, dayTime, local, span, time } from "@/product/clock";
 import { words } from "@/product/floor";
@@ -18,7 +19,7 @@ import { Tags } from "@/ui/tags";
 export const metadata: Metadata = { title: "Board" };
 export default async function Page() {
   const ws = await pageWorkspace(), plant = plantOf(ws.data), zone = plant.timezone, here = local(new Date(), zone), now = at(here), lines = linesOf(ws.data), products = productsOf(ws.data), open = ws.data.list<OrderRow>("customer_order", { where: { status: "open" }, ...all });
-  const plan = latest(ws.data, "issued"), draft = latest(ws.data, "draft"), waiting = products.filter(p => !p.confirmed_at).length, steps: [string, string, boolean, string][] = [["Add your lines", "/app/lines/new", lines.length > 0, "Hours, how long a full clean takes, and the cleaning steps."], ["Add your products", "/app/products", products.length > 0, "Paste a list. We suggest the allergens from the ingredients."], ["Check the allergens", "/app/products", products.length > 0 && !waiting, "A person confirms each product before it can be planned."], ["Add this week's orders", "/app/orders", open.length > 0 || !!plan, "Product, quantity and due date."]], todo = steps.filter(s => !s[2]);
+  const plan = latest(ws.data, "issued"), draft = latest(ws.data, "draft"), waiting = products.filter(p => !checked(p)).length, steps: [string, string, boolean, string][] = [["Add your lines", "/app/lines/new", lines.length > 0, "Hours, how long a full clean takes, and the cleaning steps."], ["Add your products", "/app/products", products.length > 0, "Paste a list. We suggest the allergens from the ingredients."], ["Check the allergens", "/app/products", products.length > 0 && !waiting, "A person confirms each product before it can be planned."], ["Add this week's orders", "/app/orders", open.length > 0 || !!plan, "Product, quantity and due date."]], todo = steps.filter(s => !s[2]);
   if (!plan && (todo.length || !draft)) return (
     <>
       <h1>{todo.length ? "Set up your plant" : "Ready to make your first plan"}</h1>

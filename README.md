@@ -3,7 +3,7 @@
 Plainfirst puts a food plant's orders in a running order that needs few allergen cleans and still meets the due dates. Each clean becomes a record that the crew fills in and a named person signs. It is a web app for US plants with one to six shared lines.
 
 1. Add your lines: opening hours, how long a clean takes, the cleaning steps and the swabs.
-2. Paste your products with their ingredients. The reader suggests the allergens, and a person confirms each product.
+2. Paste your products with their ingredients. The reader suggests the allergens, and a person settles what it doesn't know and confirms each product.
 3. Paste the week's orders and make the plan. See your orders by due date, by the whiteboard rule and in our order, side by side.
 4. Issue the plan. The crew starts and finishes runs on the board. A tablet at the line can show the order by a link, without an account.
 5. After a clean the crew records steps, look and swabs. The next run can't start until the clean has passed.
@@ -69,7 +69,7 @@ Half of a public set of 120 hard cases, 60 jobs each on one machine, scored once
 It found the best answer in 10 of 60. The average gap per case is 10%, because in the easier cases a small difference is a large share. While reading the file format we had seen the best values of cases 1 to 11 and the header of case 120. On 60 small weeks the plan equals a search of every possible order.
 
 ### Does the reader find the allergens?
-2,196 real US labels from USDA FoodData Central, set aside and scored once. The reader sees the ingredients only. The answer is the label's own "Contains" statement.
+2,196 real US labels from USDA FoodData Central, set aside. The reader sees the ingredients only. The answer is the label's own "Contains" statement.
 
 | | Allergens missed, of 4,933 | Labels with a miss |
 |---|---|---|
@@ -77,6 +77,10 @@ It found the best answer in 10 of 60. The average gap per case is 10%, because i
 | **Plainfirst** | **20 (0.4%)** | **18** |
 
 It asked about 32 more. It also asks about soybean oil on many labels where the statement has no soy, because a label doesn't say how the oil was refined. A miss is possible, so a product can't be planned until a person has confirmed it.
+
+The reader shows every ingredient it doesn't know, and every one that a claim like "free from" or "may contain" makes unclear. A product can't be confirmed while one of these has no answer, and the button for several products leaves it out. Of the 20 missed allergens, 3 were on a label with nothing to settle. 89% of the labels had something to settle, 2 things each on average, most often "natural flavor".
+
+These labels were scored twice: once before and once after the rules for claims and unknown words were added. The rules were tuned on the other set of labels. The counts in the table were the same both times.
 
 ## What it doesn't do
 It doesn't validate cleaning, and it doesn't write a food safety plan. It knows what ran on a line, not what is in the air, on tools or in rework. It covers US allergen rules only. One cleaning crew shared between lines isn't planned for. On the two nights a year when the clock changes, planned times can be off by an hour.

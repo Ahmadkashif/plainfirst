@@ -1,5 +1,6 @@
 /** Reads products and orders pasted from a spreadsheet: a heading row, then one row for each. */
 import { readIngredients, readList } from "../engine/read.ts";
+import { questions } from "./open.ts";
 import { at } from "../engine/plan.ts";
 
 export function cells(text: string): string[][] {
@@ -30,16 +31,16 @@ function table(text: string, columns: [string, RegExp][], need: string[]): { get
   const t = cells(text), head = t[0] ?? []; const map = new Map<string, number>(); head.forEach((h, i) => { const c = columns.find(([k, r]) => !map.has(k) && r.test(h)); if (c) map.set(c[0], i); });
   const gone = need.filter(k => !map.has(k)); return { get: (r, k) => (map.has(k) ? r[map.get(k)!] ?? "" : ""), body: t.slice(1, 2001), head, problem: !t.length ? "The list is empty." : gone.length ? `No column for ${gone.join(" or ")} was found. The first row must name the columns.` : t.length > 2001 ? "That is more than 2,000 rows. Split the list." : undefined };
 }
-export interface ProductIn { line: number; name: string; code: string; ingredients: string; allergens: string[]; ask: string[]; setup: string; speeds: Record<string, number> }
+export interface ProductIn { line: number; name: string; code: string; ingredients: string; allergens: string[]; given: string[]; ask: string[]; setup: string; speeds: Record<string, number> }
 /** Allergens come from their own column when there is one, else from the ingredients. Either way a person confirms them later. */
 export function readProducts(text: string, lines: { id: string; name: string }[]): Rows<ProductIn> {
-  const t = table(text, [["code", /^(code|sku|item|item (no|number|code).*|product code)$/i], ["ingredients", /ingredient/i], ["allergens", /allergen|contains/i], ["setup", /set-?up|format|pack|tool|die|mold/i], ["name", /name|product|description/i], ["speed", /^(speed|rate|units?.*(hour|hr|h)|per hour|pcs.*)$/i]], ["name"]); if (t.problem) return { rows: [], problems: [t.problem] };
+  const t = table(text, [["code", /^(code|sku|item|item (no|number|code).*|product code)$/i], ["ingredients", /ingredient/i], ["allergens", /^(?!.*\b(?:may|free|cross|shared|without|not?)\b).*(?:allergen|contains)/i], ["setup", /set-?up|format|pack|tool|die|mold/i], ["name", /name|product|description/i], ["speed", /^(speed|rate|units?.*(hour|hr|h)|per hour|pcs.*)$/i]], ["name"]); if (t.problem) return { rows: [], problems: [t.problem] };
   const own = lines.map(l => ({ id: l.id, i: t.head.findIndex(h => norm(h) === norm(l.name) || norm(h) === `${norm(l.name)} per hour`) })), rows: ProductIn[] = [], problems: string[] = [], seen = new Set<string>();
   t.body.forEach((r, i) => {
     const line = i + 2, name = t.get(r, "name"), bad = (s: string) => void problems.push(`Row ${line}: ${s}`); if (!name) return bad("no name."); if (name.length > 160) return bad("the name is too long."); if (seen.has(norm(name))) return bad(`${name} is in the list twice.`); seen.add(norm(name));
     const speeds: Record<string, number> = {}, all = t.get(r, "speed"); for (const { id, i: c } of own) { const s = c >= 0 ? r[c] ?? "" : all; if (!s) continue; const v = num(s); if (v === null) return bad(`"${s}" is not a speed.`); if (v) speeds[id] = v; }
     const ingredients = t.get(r, "ingredients").slice(0, 10_000), given = t.get(r, "allergens"), a = readList(given), read = readIngredients(ingredients), keys = new Set([...a.keys, ...read.sure.map(s => s.key)]);
-    rows.push({ line, name, code: t.get(r, "code").slice(0, 60), ingredients, allergens: [...keys], ask: [...a.unknown.map(u => `"${u}" in the allergen column`), ...read.ask.map(q => `${q.word}: ${q.question}`)], setup: t.get(r, "setup").slice(0, 60), speeds });
+    rows.push({ line, name, code: t.get(r, "code").slice(0, 60), ingredients, allergens: [...keys], given: a.unknown, ask: questions({ ingredients, allergens: [...keys], given: a.unknown }).map(q => `${q.word}: ${q.question}`), setup: t.get(r, "setup").slice(0, 60), speeds });
   });
   return { rows, problems };
 }
